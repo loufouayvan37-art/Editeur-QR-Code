@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Création de QR Code</title>
+    <style>
+        *{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+        body{
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+           /*background: linear-gradient( 135deg, #fa709a , #fee140 ); */
+           /*background: linear-gradient( 135deg, #4facfe , #00f2fe );*/ 
+           background: linear-gradient( to right, #3b82f6 , #1e3a8a );
+           
+           /* Ajouts */
+           
+           position: relative;
+           overflow: hidden;
+           min-height: 100vh;
+            
+        }
+        body::before{
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient( -45deg, transparent, transparent 50px,rgba(255, 255, 255,0.15) 50px,rgba(255, 255, 255, 0.15) 51px );
+            transform: rotate(15deg);
+
+        }
+        body::after{
+            content: "";
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255,0.17);
+            border-radius: 50%;
+            top: 10%;
+            right: -10%;
+            z-index: 1;
+        }
+        section{
+            position: relative;
+            z-index: 10;
+            /* Ajouts */
+
+            background-color: rgb(255, 255, 255);
+            width: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+        }
+        label{
+            padding-bottom: 10px;
+            font-weight: bold;
+            font-size: 17px;
+            text-align: right;
+            margin-right: 10px;
+            
+        }
+        input{
+            width: 355px;
+            font-size: 15px;
+            padding: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+        }
+        select{
+            width: 355px;
+            font-size: 15px;
+            padding: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+        }
+
+        .qr_code{
+            padding: 25px;
+            width: fit-content;
+            display: none;
+        }
+        .infos{
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            word-break: break-word;
+        }
+        .btn_recuperer{
+            display: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background-color: #5b84a8;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn_recuperer:hover{
+            background-color: #46698a;
+        }
+        .erreur{
+            color: #b00020;
+            font-size: 14px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <section>
+        <label for="f_nom">Nom et prénom</label>
+        <input type="text" id="f_nom" oninput="generateur()" placeholder="MABIALA John">
+        <label for="f_classe">Classe</label>
+        <select id="f_classe" onchange="generateur()">
+          <option value="">-- Choisir la classe --</option>
+          <option value="Licence 1">Licence 1</option>
+          <option value="Licence 2">Licence 2</option>
+          <option value="Licence 3">Licence 3</option>
+          <option value="Master 1">Master 1</option>
+          <option value="Master 2">Master 2</option>
+       </select>
+        <label for="f_filiere">Filière</label>
+        <input type="text" id="f_filiere" oninput="generateur()" placeholder="GI">
+        <small>Veuillez saisir sans accents (ex: EBOUE au lieu de éboué)</small>
+        <div class="qr_code"></div>
+        <p class="infos"></p>
+        <button class="btn_recuperer" onclick="recuperer()">Récupérer le code</button>
+        <p class="erreur"></p>
+    </section>
+
+    <script src="qrcode.min.js"></script>
+    <script type="text/javascript">
+        var f_nom = document.getElementById("f_nom");
+        var f_classe = document.getElementById("f_classe");
+        var f_filiere = document.getElementById("f_filiere");
+        var qrcode = document.querySelector(".qr_code");
+        var infos = document.querySelector(".infos");
+        var bouton = document.querySelector(".btn_recuperer");
+        var erreur = document.querySelector(".erreur");
+        var texteSaisi = "";
+        var legende = "";
+
+        function generateur(){
+            function net(v){ return v.replace(/\|/g, " ").replace(/\s+/g, " ").trim(); }
+            var nom = net(f_nom.value), classe = net(f_classe.value), filiere = net(f_filiere.value);
+            var texte = (nom || classe || filiere) ? nom + " | " + classe + " | " + filiere : "";
+
+            erreur.textContent = "";
+            qrcode.innerHTML = "";
+            infos.textContent = "";
+            bouton.style.display = "none";
+
+            if (texte === "") {
+                qrcode.style.display = "none";
+                return;
+            }
+
+            if (!nom || !classe || !filiere) {
+                qrcode.style.display = "none";
+                erreur.textContent = "Renseignez le nom et prénom, la classe et la filière.";
+                return;
+            }
+
+            qrcode.style.display = "flex";
+
+            try {
+                new QRCode(qrcode, {
+                    text: texte,
+                    width: 256,
+                    height: 256,
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+                texteSaisi = texte;
+                legende = nom + " - " + classe + " - " + filiere;
+                infos.textContent = legende;
+                bouton.style.display = "block";
+            } catch (e) {
+                qrcode.style.display = "none";
+                erreur.textContent = "Texte trop long, essayez de le raccourcir.";
+            }
+        }
+
+        // Découpe le texte en lignes qui tiennent dans la largeur donnée
+        function decouperTexte(ctx, texte, largeurMax){
+            var mots = texte.split(" ");
+            var lignes = [];
+            var ligne = "";
+            mots.forEach(function(mot){
+                var test = ligne ? ligne + " " + mot : mot;
+                if (ctx.measureText(test).width > largeurMax && ligne) {
+                    lignes.push(ligne);
+                    ligne = mot;
+                } else {
+                    ligne = test;
+                }
+            });
+            if (ligne) lignes.push(ligne);
+            return lignes;
+        }
+
+        function recuperer(){
+            var source = qrcode.querySelector("canvas");
+            if (!source) return;
+
+            var marge = 30;
+            var tailleQR = source.width;
+            var largeur = tailleQR + marge * 2;
+            var hauteurLigne = 26;
+
+            // Mesure du texte pour calculer la hauteur nécessaire
+            var mesure = document.createElement("canvas").getContext("2d");
+            mesure.font = "bold 20px Arial";
+            var lignes = decouperTexte(mesure, legende, largeur - marge * 2);
+
+            var canvas = document.createElement("canvas");
+            canvas.width = largeur;
+            canvas.height = tailleQR + marge * 2 + lignes.length * hauteurLigne + 10;
+
+            var ctx = canvas.getContext("2d");
+
+            // Fond blanc
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // QR code
+            ctx.drawImage(source, marge, marge, tailleQR, tailleQR);
+
+            // Informations écrites
+            ctx.fillStyle = "#000000";
+            ctx.font = "bold 20px Arial";
+            ctx.textAlign = "center";
+            lignes.forEach(function(l, i){
+                ctx.fillText(l, largeur / 2, tailleQR + marge * 2 + (i + 1) * hauteurLigne - 6);
+            });
+
+            // Téléchargement
+            var lien = document.createElement("a");
+            var nomFichier = legende.replace(/[^a-zA-Z0-9À-ÿ]+/g, "_").substring(0, 40);
+            lien.download = "QR_" + nomFichier + ".png";
+            lien.href = canvas.toDataURL("image/png");
+            lien.click();
+        }
+    </script>
+</body>
+</html>
